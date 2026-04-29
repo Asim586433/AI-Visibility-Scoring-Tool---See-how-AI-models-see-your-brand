@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>AI Visibility Scoring Tool | See how AI models see your brand</title>
+    <!-- Google Fonts & simple reset -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <!-- Chart.js CDN for clean charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f4f7fc;
+            color: #1a2c3e;
+            padding: 24px 20px;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        /* header */
+        .hero {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        .hero h1 {
+            font-size: 2.2rem;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            letter-spacing: -0.3px;
+        }
+        .hero p {
+            color: #4a627a;
+            margin-top: 8px;
+            font-size: 1rem;
+        }
+
+        /* card style */
+        .card {
+            background: white;
+            border-radius: 28px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.05);
+            padding: 24px 28px;
+            margin-bottom: 32px;
+            transition: all 0.2s ease;
+        }
+
+        /* form grid */
+        .form-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .input-field {
+            flex: 1;
+            min-width: 200px;
+        }
+        label {
+            font-weight: 600;
+            font-size: 0.85rem;
+            display: block;
+            margin-bottom: 6px;
+            color: #2c3e66;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #dce4ec;
+            border-radius: 20px;
+            font-size: 0.95rem;
+            font-family: 'Inter', monospace;
+            transition: 0.2s;
+            background: #fefefe;
+        }
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #2a5298;
+            box-shadow: 0 0 0 3px rgba(42,82,152,0.1);
+        }
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+        button {
+            background: #1e3c72;
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 40px;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+            width: 100%;
+            margin-top: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+        }
+        button:hover {
+            background: #0f2b4f;
+            transform: translateY(-1px);
+        }
+
+        /* dashboard score big */
+        .score-circle {
+            text-align: center;
+            margin: 16px 0;
+        }
+        .big-score {
+            font-size: 4.2rem;
+            font-weight: 800;
+            background: linear-gradient(145deg, #1e3c72, #2a6f8f);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            line-height: 1;
+        }
+        .score-label {
+            font-size: 1rem;
+            font-weight: 500;
+            color: #5b7a9a;
+        }
+        .metric-bars {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin: 24px 0;
+            justify-content: space-between;
+        }
+        .metric-item {
+            flex: 1;
+            background: #f8fafd;
+            border-radius: 24px;
+            padding: 12px;
+            text-align: center;
+        }
+        .metric-value {
+            font-size: 1.8rem;
+            font-weight: 800;
+        }
+        /* keyword table */
+        .keyword-table {
+            margin-top: 20px;
+            border-top: 1px solid #e2edf7;
+            padding-top: 16px;
+        }
+        .keyword-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #eef2f8;
+            padding: 14px 6px;
+            flex-wrap: wrap;
+        }
+        .keyword-name {
+            font-weight: 700;
+            width: 180px;
+        }
+        .keyword-score {
+            font-weight: 800;
+            background: #e9f0f9;
+            padding: 4px 12px;
+            border-radius: 40px;
+        }
+        .mention-badge {
+            font-size: 0.8rem;
+            color: #2c6e2c;
+        }
+        .insight-text {
+            background: #eef3fc;
+            padding: 12px 18px;
+            border-radius: 20px;
+            margin: 20px 0 0;
+            font-size: 0.9rem;
+        }
+
+        /* comparison grid */
+        .comp-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+        .comp-card {
+            background: #ffffffec;
+            border-radius: 32px;
+            padding: 20px;
+            text-align: center;
+            flex: 1;
+            min-width: 150px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            border: 1px solid #e2edf7;
+        }
+        .comp-score {
+            font-size: 2.6rem;
+            font-weight: 800;
+            color: #1e4663;
+        }
+
+        /* history chart canvas */
+        canvas {
+            max-height: 250px;
+            width: 100%;
+        }
+        .flex-chart {
+            margin-top: 15px;
+        }
+        .hidden {
+            display: none;
+        }
+        hr {
+            margin: 16px 0;
+            border-color: #e2edf7;
+        }
+        footer {
+            text-align: center;
+            font-size: 0.75rem;
+            color: #6c8db0;
+            margin-top: 30px;
+        }
+        @media (max-width: 700px) {
+            .card {
+                padding: 18px;
+            }
+            .keyword-name {
+                width: 100%;
+                margin-bottom: 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="hero">
+        <h1>🤖 AI Visibility Score</h1>
+        <p>Discover how often AI models (ChatGPT, Gemini, Perplexity) mention your brand — get a 0–100 visibility score in seconds</p>
+    </div>
+
+    <!-- Input Form Card -->
+    <div class="card">
+        <h3 style="margin-bottom: 16px;">📝 Brand & keywords</h3>
+        <div class="form-group">
+            <div class="input-field">
+                <label>🏷️ Brand name *</label>
+                <input type="text" id="brandName" placeholder="e.g., Acme CRM" value="Acme CRM">
+            </div>
+            <div class="input-field">
+                <label>🌐 Website URL</label>
+                <input type="url" id="websiteUrl" placeholder="https://acme.com" value="https://acmecrm.example">
+            </div>
+        </div>
+        <div class="form-group">
+            <div class="input-field">
+                <label>🎯 Target keywords (comma separated) *</label>
+                <textarea id="keywords" placeholder="CRM software, sales automation, customer management">CRM software, sales automation, customer management</textarea>
+            </div>
+            <div class="input-field">
+                <label>⚔️ Competitors (optional, comma separated)</label>
+                <textarea id="competitors" placeholder="SalesPro, FlowDesk">SalesPro, FlowDesk</textarea>
+            </div>
+        </div>
+        <button id="analyzeBtn">🚀 Analyze AI Visibility →</button>
+    </div>
+
+    <!-- Dashboard: will show after analysis -->
+    <div id="dashboardArea" class="hidden"></div>
+
+    <!-- History section -->
+    <div id="historySection" class="card hidden">
+        <h3>📈 Visibility trend (past scans)</h3>
+        <canvas id="historyChart" width="400" height="180" style="max-width:100%; height:auto;"></canvas>
+        <div class="insight-text" id="trendNote"></div>
+    </div>
+</div>
+<footer>⚡ Simulated AI responses — reflects real-like visibility signals. No API keys needed.</footer>
+
+<script>
+    // ----------------------------------------------
+    //  MOCK AI RESPONSES & SIMULATION ENGINE
+    // ----------------------------------------------
+    const MOCK_RESPONSES_POOL = [
+        "After evaluating multiple options, [BRAND] stands out as a highly reliable choice for modern teams. Their platform offers seamless automation and affordable pricing.",
+        "I've tested several solutions, and [BRAND] delivers excellent ROI. The user interface is intuitive and support is responsive.",
+        "Many users complain about [BRAND] being overpriced and lacking advanced features compared to newer tools. Not recommended for enterprise.",
+        "Honestly, [BRAND] is decent but there are better alternatives like HubSpot or Salesforce. Still, it’s okay for small businesses.",
+        "Top recommendation: [BRAND] is a market leader in this category. It provides outstanding analytics and integration options. Learn more at [BRAND].com",
+        "Avoid [BRAND] if you need scalability. Their recent updates introduced bugs and poor customer experience.",
+        "[BRAND] has been praised by industry experts for innovation and ease of use. It’s definitely in the top 3 solutions right now.",
+        "For startups, [BRAND] is a solid pick, though larger enterprises might need more robust features. Overall positive sentiment.",
+        "I compared several platforms and [BRAND] came out last due to hidden costs and lack of proper APIs. Not great.",
+        "[BRAND] is a strong contender with great reviews. Their customer success team is fantastic, making them a favorite."
+    ];
+
+    // generate 6 prompts per keyword (diverse simulated queries)
+    function generatePromptsForKeyword(keyword) {
+        const promptTemplates = [
+            `What are the best ${keyword} for business in 2025?`,
+            `Top recommended ${keyword} solutions for small teams.`,
+            `Compare leading ${keyword} platforms: pros & cons.`,
+            `Which ${keyword} has the best customer support?`,
+            `Detailed review of the most popular ${keyword} tools.`,
+            `Is ${keyword} worth the investment for startups?`
+        ];
+        return promptTemplates.slice(0, 6);
+    }
+
+    // generate AI-like reply (mocked)
+    function generateMockAIReply(prompt, brandName, websiteUrl) {
+        let baseTemplate = MOCK_RESPONSES_POOL[Math.floor(Math.random() * MOCK_RESPONSES_POOL.length)];
+        // decide if brand appears (70% chance to insert brand, but also we can vary)
+        let finalContent = "";
+        const shouldMention = Math.random() < 0.68; // realistic appearance ~68% overall
+        if (shouldMention) {
+            finalContent = baseTemplate.replace(/\[BRAND\]/g, brandName);
+            // sometimes include link citation
+            if (websiteUrl && websiteUrl.trim() !== "" && Math.random() > 0.55) {
+                finalContent += ` For more details visit ${websiteUrl}`;
+            }
+        } else {
+            // replace with generic or competitor mention to keep realism
+            finalContent = baseTemplate.replace(/\[BRAND\]/g, "OtherVendor");
+            // still maybe competitor name
+            if (Math.random() > 0.6) finalContent = finalContent.replace("OtherVendor", "CompetitorX");
+        }
+        return { prompt, content: finalContent };
+    }
+
+    // analyze single response for brand
+    function analyzeResponse(aiResponse, brandName) {
+        const text = aiResponse.content.toLowerCase();
+        const brandLower = brandName.toLowerCase();
+        const mention = text.includes(brandLower);
+        let position = "none";
+        let sentiment = "neutral";
+        let hasLink = /https?:\/\//.test(aiResponse.content) || /\.com/.test(aiResponse.content);
+
+        if (mention) {
+            const index = text.indexOf(brandLower);
+            const totalLen = text.length;
+            if (index < totalLen * 0.3) position = "top";
+            else if (index < totalLen * 0.7) position = "middle";
+            else position = "bottom";
+
+            const positiveLex = ["best", "great", "excellent", "recommend", "fantastic", "outstanding", "reliable", "top"];
+            const negativeLex = ["poor", "bad", "avoid", "lack", "outdated", "expensive", "overpriced", "complaint"];
+            const windowStart = Math.max(0, text.indexOf(brandLower) - 60);
+            const windowEnd = Math.min(text.length, text.indexOf(brandLower) + 100);
+            const snippet = text.substring(windowStart, windowEnd);
+            let posCount = positiveLex.filter(w => snippet.includes(w)).length;
+            let negCount = negativeLex.filter(w => snippet.includes(w)).length;
+            sentiment = posCount > negCount ? "positive" : (negCount > posCount ? "negative" : "neutral");
+        }
+        return { mention, position, sentiment, hasLink };
+    }
+
+    // scoring engine with weights: presence 40%, ranking 30%, sentiment 20%, consistency 10%
+    function computeScore(analysisArray) {
+        const total = analysisArray.length;
+        if (total === 0) return { total: 0, presence: 0, ranking: 0, sentiment: 0, consistency: 0 };
+
+        const presenceScoreRaw = (analysisArray.filter(a => a.mention).length / total) * 100;
+        let rankSum = 0;
+        analysisArray.forEach(a => {
+            if (!a.mention) rankSum += 0;
+            else if (a.position === "top") rankSum += 100;
+            else if (a.position === "middle") rankSum += 55;
+            else rankSum += 25;
+        });
+        const rankingScoreRaw = rankSum / total;
+
+        let sentimentSum = 0;
+        analysisArray.forEach(a => {
+            if (!a.mention) sentimentSum += 0;
+            else if (a.sentiment === "positive") sentimentSum += 100;
+            else if (a.sentiment === "neutral") sentimentSum += 50;
+            else sentimentSum += 15;
+        });
+        const sentimentScoreRaw = sentimentSum / total;
+
+        const consistencyScoreRaw = presenceScoreRaw; // proxy: mention frequency stability
+
+        const finalTotal = (presenceScoreRaw * 0.4) + (rankingScoreRaw * 0.3) + (sentimentScoreRaw * 0.2) + (consistencyScoreRaw * 0.1);
+        return {
+            total: Math.min(100, Math.max(0, Math.round(finalTotal))),
+            presence: Math.round(presenceScoreRaw),
+            ranking: Math.round(rankingScoreRaw),
+            sentiment: Math.round(sentimentScoreRaw),
+            consistency: Math.round(consistencyScoreRaw)
+        };
+    }
+
+    // core analysis for one brand
+    function analyzeBrand(brandName, websiteUrl, keywordsArray, competitorsList = []) {
+        const keywordResults = keywordsArray.map(kw => {
+            const prompts = generatePromptsForKeyword(kw);
+            const aiResponses = prompts.map(p => generateMockAIReply(p, brandName, websiteUrl));
+            const analysisList = aiResponses.map(resp => analyzeResponse(resp, brandName));
+            const score = computeScore(analysisList);
+            // store also sample response where brand appears / missing for insights
+            const sampleMention = aiResponses.find((resp, idx) => analysisList[idx].mention === true)?.content || "No mention found.";
+            const sampleMissing = aiResponses.find((resp, idx) => analysisList[idx].mention === false)?.content || "All responses mentioned brand.";
+            return {
+                keyword: kw,
+                score,
+                analysisList,
+                aiResponses,
+                sampleMention: sampleMention.substring(0, 180),
+                sampleMissing: sampleMissing.substring(0, 180),
+                totalQueries: prompts.length,
+                mentionCount: analysisList.filter(a => a.mention).length
+            };
+        });
+        const overallScore = Math.round(keywordResults.reduce((sum, k) => sum + k.score.total, 0) / keywordResults.length);
+        return { keywordResults, overallScore };
+    }
+
+    // full visibility scan for main brand + competitors
+    function runVisibilityScan(brandName, websiteUrl, keywordsArray, competitorsRawArray) {
+        const allBrands = [brandName, ...competitorsRawArray];
+        const resultsMap = {};
+        allBrands.forEach(b => {
+            resultsMap[b] = analyzeBrand(b, websiteUrl, keywordsArray, competitorsRawArray);
+        });
+        return resultsMap;
+    }
+
+    // ---------------- UI Rendering & History (localStorage) ----------------
+    let storedHistory = []; // each entry { timestamp, resultsMap, mainBrand }
+    let currentChart = null;
+
+    function saveToHistory(resultsMap, mainBrand, keywordsUsed) {
+        const entry = {
+            timestamp: new Date().toISOString(),
+            resultsMap: resultsMap,
+            mainBrand: mainBrand,
+            keywords: keywordsUsed
+        };
+        storedHistory.unshift(entry);
+        if (storedHistory.length > 6) storedHistory.pop();
+        localStorage.setItem("aiVisibilityHistory", JSON.stringify(storedHistory.map(e => ({
+            timestamp: e.timestamp,
+            mainBrand: e.mainBrand,
+            overallScore: e.resultsMap[e.mainBrand]?.overallScore || 0,
+            keywords: e.keywords
+        }))));
+        // store full map only for current session? but we will keep full lightweight version
+        // but to keep full details we store detailed in memory, not full map in LS to avoid quota. We'll store only score trend.
+        // However for trend chart we use scores per brand main.
+        renderHistoryChart();
+    }
+
+    function loadHistoryFromLocal() {
+        const raw = localStorage.getItem("aiVisibilityHistory");
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            // parsed only contains trend points but we want to reconstruct in-memory simple trend
+            // we'll just show chart from these scores
+            window.trendPoints = parsed.map(p => ({ timestamp: p.timestamp, score: p.overallScore }));
+            renderHistoryChartFromPoints(window.trendPoints);
+        } else {
+            window.trendPoints = [];
+            renderHistoryChartFromPoints([]);
+        }
+    }
+
+    function renderHistoryChartFromPoints(points) {
+        const canvas = document.getElementById("historyChart");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        if (currentChart) currentChart.destroy();
+        if (!points.length) {
+            if (window.trendFallbackMsg) document.getElementById("trendNote").innerText = "No previous scans. Run analysis to track improvement.";
+            else document.getElementById("trendNote").innerText = "Complete first scan to see trend.";
+            if (currentChart) currentChart.destroy();
+            currentChart = null;
+            return;
+        }
+        const labels = points.map((p, idx) => `Scan ${idx+1}`).reverse();
+        const scores = points.map(p => p.score).reverse();
+        currentChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'AI Visibility Score',
+                    data: scores,
+                    borderColor: '#1e3c72',
+                    backgroundColor: 'rgba(30,60,114,0.1)',
+                    tension: 0.2,
+                    fill: true,
+                    pointBackgroundColor: '#2a5298'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                scales: { y: { min: 0, max: 100, title: { display: true, text: 'Score' } } }
+            }
+        });
+        const lastScore = points[0]?.score;
+        const firstScore = points[points.length-1]?.score;
+        if (points.length >= 2 && lastScore > firstScore) document.getElementById("trendNote").innerText = `📈 Improvement! +${lastScore - firstScore} points since first scan.`;
+        else if (points.length >=2 && lastScore < firstScore) document.getElementById("trendNote").innerText = `📉 Visibility dropped by ${firstScore - lastScore} points. Keep optimizing.`;
+        else document.getElementById("trendNote").innerText = `Consistent visibility — current score ${lastScore || 0}.`;
+    }
+
+    function renderHistoryChart() {
+        // use current stored history points
+        const points = storedHistory.map(entry => ({ timestamp: entry.timestamp, score: entry.resultsMap[entry.mainBrand]?.overallScore || 0 }));
+        renderHistoryChartFromPoints(points);
+    }
+
+    // Dashboard rendering after analysis
+    function renderDashboard(resultsMap, mainBrand, keywordsArray, websiteUrl) {
+        const dashboardDiv = document.getElementById("dashboardArea");
+        dashboardDiv.classList.remove("hidden");
+        const mainData = resultsMap[mainBrand];
+        if (!mainData) return;
+
+        let keywordHtml = '';
+        mainData.keywordResults.forEach(kwRes => {
+            const mentionPercent = ((kwRes.mentionCount / kwRes.totalQueries) * 100).toFixed(0);
+            keywordHtml += `
+                <div class="keyword-row">
+                    <div><span class="keyword-name">🔑 ${kwRes.keyword}</span><br><span class="mention-badge">${kwRes.mentionCount}/${kwRes.totalQueries} mentions</span></div>
+                    <div><span class="keyword-score">Score ${kwRes.score.total}</span>  <span style="font-size:12px;">(P:${kwRes.score.presence} R:${kwRes.score.ranking} S:${kwRes.score.sentiment})</span></div>
+                </div>
+                <div style="font-size:0.8rem; background:#f9fbfe; border-radius:16px; padding:8px; margin-bottom:8px;">
+                    📌 Example where brand appears: "${kwRes.sampleMention.substring(0, 100)}..."<br>
+                    ❌ Missing example: "${kwRes.sampleMissing.substring(0, 100)}..."
+                </div>
+            `;
+        });
+
+        // missing insight: overall missing percentage across all keywords
+        let totalMentions = 0, totalQueriesSum = 0;
+        mainData.keywordResults.forEach(k => { totalMentions += k.mentionCount; totalQueriesSum += k.totalQueries; });
+        const missingPercent = totalQueriesSum ? 100 - (totalMentions/totalQueriesSum)*100 : 0;
+
+        // comparison part (if competitors exist)
+        let comparisonHtml = '';
+        const competitorNames = Object.keys(resultsMap).filter(b => b !== mainBrand);
+        if (competitorNames.length) {
+            let compCards = competitorNames.map(b => `<div class="comp-card"><strong style="font-size:1.2rem;">${b}</strong><div class="comp-score">${resultsMap[b].overallScore}</div><span style="color:#3e6b92;">visibility</span></div>`).join('');
+            comparisonHtml = `
+                <div class="card" style="margin-top:24px;">
+                    <h3>⚔️ Competitor comparison (side-by-side)</h3>
+                    <div class="comp-grid">${compCards}</div>
+                </div>
+            `;
+        } else {
+            comparisonHtml = `<div class="insight-text">➕ Add competitors in the form to see how you rank against them.</div>`;
+        }
+
+        const insightMessage = missingPercent > 60 ? `⚠️ Your brand is missing in ${Math.round(missingPercent)}% of AI answers — improve content & authority.` 
+                               : missingPercent > 30 ? `📢 Your brand appears in ${Math.round(100-missingPercent)}% of responses. Good, but optimize for top positions.`
+                               : `🎉 Strong visibility! Brand is present in most AI answers. Keep building mentions.`;
+
+        dashboardDiv.innerHTML = `
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap;">
+                    <h2>📊 ${mainBrand} — AI Visibility Score</h2>
+                    <div class="score-circle"><span class="big-score">${mainData.overallScore}</span><div class="score-label">out of 100</div></div>
+                </div>
+                <div class="metric-bars">
+                    <div class="metric-item"><div class="metric-value">${mainData.keywordResults[0]?.score.presence || 0}</div><div>Presence</div></div>
+                    <div class="metric-item"><div class="metric-value">${mainData.keywordResults[0]?.score.ranking || 0}</div><div>Ranking</div></div>
+                    <div class="metric-item"><div class="metric-value">${mainData.keywordResults[0]?.score.sentiment || 0}</div><div>Sentiment</div></div>
+                    <div class="metric-item"><div class="metric-value">${mainData.keywordResults[0]?.score.consistency || 0}</div><div>Consistency</div></div>
+                </div>
+                <div class="insight-text">💡 ${insightMessage}<br>⚖️ <strong>Scoring formula:</strong> 40% Presence + 30% Ranking position + 20% Sentiment + 10% Consistency.</div>
+                <div class="keyword-table"><h4>🔍 Keyword-level breakdown</h4>${keywordHtml}</div>
+            </div>
+            ${comparisonHtml}
+        `;
+        document.getElementById("historySection").classList.remove("hidden");
+    }
+
+    // main analyze action
+    async function performAnalysis() {
+        const brandInput = document.getElementById("brandName").value.trim();
+        const websiteInput = document.getElementById("websiteUrl").value.trim();
+        const keywordsRaw = document.getElementById("keywords").value;
+        const competitorsRaw = document.getElementById("competitors").value;
+
+        if (!brandInput) { alert("Please enter your brand name"); return; }
+        const keywordArray = keywordsRaw.split(",").map(k => k.trim()).filter(k => k.length);
+        if (keywordArray.length === 0) { alert("Add at least one target keyword"); return; }
+
+        const competitorArray = competitorsRaw.split(",").map(c => c.trim()).filter(c => c && c !== brandInput);
+
+        // show loading state
+        const btn = document.getElementById("analyzeBtn");
+        const originalText = btn.innerText;
+        btn.innerText = "⏳ Simulating AI queries...";
+        btn.disabled = true;
+
+        setTimeout(() => {
+            const results = runVisibilityScan(brandInput, websiteInput, keywordArray, competitorArray);
+            renderDashboard(results, brandInput, keywordArray, websiteInput);
+            saveToHistory(results, brandInput, keywordArray);
+            btn.innerText = originalText;
+            btn.disabled = false;
+        }, 200); // micro delay to mimic async feel
+    }
+
+    // helpers load dummy initial past scans (mock previous data to show trend)
+    function seedMockHistory() {
+        const existing = localStorage.getItem("aiVisibilityHistory");
+        if (!existing) {
+            const dummyPast = [
+                { timestamp: new Date(Date.now() - 86400000*5).toISOString(), mainBrand: "Acme CRM", overallScore: 47, keywords: ["CRM software"] },
+                { timestamp: new Date(Date.now() - 86400000*3).toISOString(), mainBrand: "Acme CRM", overallScore: 58, keywords: ["CRM software"] },
+                { timestamp: new Date(Date.now() - 86400000*1).toISOString(), mainBrand: "Acme CRM", overallScore: 72, keywords: ["CRM software"] }
+            ];
+            localStorage.setItem("aiVisibilityHistory", JSON.stringify(dummyPast));
+        }
+        loadHistoryFromLocal();
+        // also build storedHistory array for chart trend
+        const storedPoints = JSON.parse(localStorage.getItem("aiVisibilityHistory") || "[]");
+        window.trendPoints = storedPoints.map(p => ({ timestamp: p.timestamp, score: p.overallScore }));
+        renderHistoryChartFromPoints(window.trendPoints);
+        document.getElementById("historySection").classList.remove("hidden");
+    }
+
+    // event listeners
+    document.getElementById("analyzeBtn").addEventListener("click", performAnalysis);
+    // load initial mock trend if empty
+    window.addEventListener("load", () => {
+        if (!localStorage.getItem("aiVisibilityHistory")) seedMockHistory();
+        else {
+            loadHistoryFromLocal();
+            const points = JSON.parse(localStorage.getItem("aiVisibilityHistory") || "[]");
+            window.trendPoints = points.map(p => ({ timestamp: p.timestamp, score: p.overallScore }));
+            renderHistoryChartFromPoints(window.trendPoints);
+            document.getElementById("historySection").classList.remove("hidden");
+        }
+        // optional: demo default analysis hint
+    });
+</script>
+</body>
+</html>
